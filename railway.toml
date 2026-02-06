@@ -1,0 +1,6 @@
+# Railway deployment: backend service. Set env vars in Railway dashboard
+# (BINANCE_API_KEY, BINANCE_SECRET_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, MONGODB_URI).
+# Do not commit .env; use Railway dashboard or CLI for secrets.
+
+[deploy]
+startCommand = "uvicorn backend.api.main:app --host 0.0.0.0 --port $PORT"
