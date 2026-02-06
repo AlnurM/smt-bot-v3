@@ -1,268 +1,137 @@
-# Task: Interactive Step-by-Step Chess Puzzle Guidance
+# Task: Smart Money Crypto Day Trading — Binance Integration
 
-## Problem Statement (Pain Point)
+## Main idea
 
-**The Core Problem:**
-When users interact with our chess training application, they sometimes experience a "mental block" or confusion when trying to solve a chess puzzle. In these moments, they feel stuck and don't know:
-- How to approach the position
-- What to look for
-- What thinking process to follow
-- Which aspects of the position are most important
+Build a **day-trading analysis and monitoring system** that uses **smart money concepts (SMC)** to analyze cryptocurrencies on Binance. The system uses a **multi-timeframe approach**: 4H for bias only, 15m for entries and risk (stop loss / take profit). The end goal is a **real-time dashboard** with screenshot + Telegram sharing, and a clear path to **automated Binance trading** later.
 
-**User Need:**
-Users want to be guided "by the hand" through a step-by-step thinking process that:
-- Explains how to analyze the position systematically
-- Highlights what to pay attention to at each stage
-- Provides structured guidance when they're stuck
-- Teaches the thinking methodology, not just the solution
+### Core concepts
 
-## Core Requirements
+- **Smart money concepts**: order blocks, fair value gaps (FVG), liquidity zones, break of structure (BOS), change of character (CHoCH), premium/discount zones, etc.
+- **4H**: used only to determine **main direction** (bullish/bearish/neutral). No entry logic on 4H.
+- **15m**: used for **all entry logic**, **stop loss** and **take profit** placement. Confluence with 4H bias only.
+- **Day trading**: positions opened and closed within the same day; no long-term holds.
 
-### 1. Step-by-Step Thinking Guidance
-- Break down puzzle analysis into clear, sequential steps
-- Guide users through a structured thinking process
-- Explain what to look for at each stage
-- Provide hints and prompts that encourage active thinking
+### Target flow
 
-### 2. Interactive Learning Experience
-- Allow users to request guidance when stuck
-- Provide progressive hints (not just the answer)
-- Encourage users to think through the position themselves
-- Support the learning process, not replace it
+1. User sees **4H bias** (e.g. bullish) and **15m SMC setup** (e.g. order block + FVG) aligned.
+2. Dashboard shows **real-time** charts, levels, and optional alerts.
+3. User can **screenshot** the dashboard and **send to Telegram** (e.g. for records or sharing).
+4. Later: **one-click or automated** execution on Binance (market/limit, SL/TP).
 
-### 3. Structured Analysis Framework
-- Follow a consistent methodology for position analysis
-- Cover key aspects: material, threats, tactical patterns, strategic elements
-- Adapt guidance based on puzzle complexity and user level
-- Connect guidance to the actual position on the board
+---
 
-### 4. Educational Focus
-- Teach thinking patterns, not just moves
-- Help users develop their analytical skills
-- Explain why certain aspects are important
-- Build long-term chess understanding
+## Timeframe strategy (summary)
 
-## Core Methodology: The 5-Board-Scan Lenses
+| Timeframe | Role |
+|----------|------|
+| **4H**   | Main direction only. Trend, key levels, BOS/CHoCH. No entries. |
+| **15m**  | All analysis: entries, SL, TP. SMC zones, FVG, order blocks, liquidity. |
 
-**Very Important:** All guidance and analysis will be built around these fundamental principles. This is the systematic approach users should learn to apply when analyzing any chess position.
+---
 
-### 1. King Safety
-- **Whose king is safe?**
-- **Whose king has limited squares?**
-- **Are there checks that change the game immediately?**
+## Technology and stack (recommendation)
 
-### 2. Immediate Threats
-- **What is my opponent attacking right now?**
-- **What did their last move change?**
+### Backend / data
 
-### 3. Piece Activity & Coordination
-- **Which pieces are active / passive?**
-- **Are any pieces loose, overloaded, or awkward?**
+- **Language**: Python 3.11+
+- **Binance**: `python-binance` or official REST/WebSocket APIs for:
+  - Spot/futures klines (4H, 15m)
+  - Account/balance (for future trading)
+  - Order placement (future)
+- **Storage**: **MongoDB** for candles cache, computed levels, trade log, and user/session data. Fits Railway (MongoDB add-on or MongoDB Atlas connection string).
+- **Environment**: `.env` for `BINANCE_API_KEY`, `BINANCE_SECRET_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `MONGODB_URI`. Never commit keys.
 
-### 4. Forcing Moves
-- **Do I have checks, captures, or threats that force replies?**
-- **Can I narrow the search tree immediately?**
+### Real-time dashboard
 
-### 5. Structural / Strategic Anchors
-*(Only if no tactics are present)*
-- **Center control**
-- **Open files**
-- **Weak squares**
+- **Option A — Web**:  
+  - **FastAPI** (or Flask) backend serving REST/WebSocket.  
+  - **Frontend**: React or Vue with a charting library: **Lightweight Charts (TradingView)** or **ApexCharts**.  
+  - **WebSocket** for live candle/level updates so the dashboard is real-time.
+- **Option B — Desktop**:  
+  - **Electron** or **Tauri** + same charting lib; backend still in Python (local API or subprocess).
 
-### Application Principles
+Recommendation: **Web (FastAPI + React/Vue + Lightweight Charts)** for simplicity, screenshots (browser or html2canvas), and future hosting.
 
-- These lenses should be applied in order (tactics first, strategy only if no tactics)
-- The `coach_thinking_frame` should reference these lenses when relevant
-- LLM prompts should guide analysis through these lenses
-- Users should learn to scan positions using this framework
-- Each lens helps identify different types of candidate moves and threats
+### Charts and SMC visualization
 
-## Success Criteria
+- **Lightweight Charts** (TradingView): order blocks, FVG, horizontal levels, trend lines. Draw on top of candlestick data from Binance.
+- **Data pipeline**: Binance klines → normalize to 4H/15m → compute levels using **drawing rules** (see below) → send to frontend via API/WebSocket.
+- **Drawing rules (backend)**: All logic for *what* to draw and *how* (order blocks, FVG, liquidity zones, BOS/CHoCH, etc.) lives in a **single dedicated module** (e.g. `drawing_rules.py` or `backend/ta/drawing_rules/`). Each instrument (OB, FVG, etc.) is a clear rule or function. This makes it easy to add more technical analysis instruments later (e.g. supply/demand, breaker blocks, liquidity sweeps) without touching Binance or API code.
 
-- Users can request help when stuck on a puzzle
-- Guidance is provided in clear, sequential steps
-- Users understand what to look for at each stage
-- The thinking process is taught, not just the solution
-- Users feel supported and less frustrated when stuck
+### Screenshots and Telegram
 
-## Technical Specification: coach_thinking_frame
+- **Screenshots**:  
+  - Frontend: `html2canvas` or browser `navigator.mediaDevices` / Canvas to capture dashboard (or specific chart panel).  
+  - Or backend: headless browser (Playwright/Puppeteer) to render dashboard and capture PNG.
+- **Telegram**:  
+  - `python-telegram-bot` or `httpx`/`requests` to Telegram Bot API: `sendPhoto` with the screenshot file.  
+  - Flow: “Share to Telegram” button → capture screenshot → upload to Telegram (optional: with caption like symbol, timeframe, bias).
 
-### Overview
-The `coach_thinking_frame` is a top-level block in the puzzle response that provides structured thinking guidance. This block should be generated by LLM and appear **before** the solution explanation. It serves as the "aha engine" - helping users understand how to approach the position.
+### Future trading automation
 
-### Data Structure
+- **Binance**: same API keys; add order endpoints (spot/futures as per choice).  
+- **Dashboard**: “Paper” vs “Live” mode; place orders via backend API called from dashboard.  
+- **Risk**: predefine max position size, SL/TP from 15m levels; optionally require confirmation before sending order.  
+- **Stack** stays the same: Binance client + FastAPI + dashboard; only add order execution and logging.
 
-```json
-{
-  "coach_thinking_frame": {
-    "position_alarm": "The black king has no flight squares.",
-    "what_should_jump_out": [
-      "King boxed in by own pieces",
-      "White has immediate checking moves"
-    ],
-    "candidate_move_filter": [
-      "Checks",
-      "Not quiet moves",
-      "Not improving moves"
-    ],
-    "thinking_rule": "When the king is trapped, checks dominate everything else."
-  }
-}
+### Deployment: Railway
+
+- **Target**: One-click or simple deploy on **Railway** (backend + frontend, or monorepo).
+- **Approach**:
+  - Backend: Python service (e.g. `uvicorn` or `gunicorn`); Railway runs from `backend/` or root with `Procfile` / `railway.toml` or Nixpacks.
+  - Frontend: Build (e.g. `npm run build`) and serve static from backend (FastAPI `StaticFiles`) or separate Railway service.
+  - **MongoDB**: Use Railway MongoDB plugin or **MongoDB Atlas**; set `MONGODB_URI` in Railway env.
+  - Env vars: All secrets in Railway dashboard (`BINANCE_*`, `TELEGRAM_*`, `MONGODB_URI`). No `.env` in repo.
+- **Result**: Single app or two services; easy redeploy on git push. No PostgreSQL; MongoDB only.
+
+---
+
+## Suggested project structure (high level)
+
+```
+smt-bot-v3/
+├── .env                    # API keys (gitignored; Railway uses dashboard env)
+├── backend/                # Python
+│   ├── binance_client.py   # Klines, account, orders (future)
+│   ├── db/                 # MongoDB connection and repos (candles, levels, trades)
+│   ├── ta/                 # Technical analysis & drawing rules
+│   │   ├── drawing_rules.py   # All rules for what to draw (OB, FVG, liquidity, BOS/CHoCH, etc.)
+│   │   └── ...               # Optional: indicators.py, structure.py — used by drawing_rules
+│   ├── smc_engine.py       # Orchestrates: klines → drawing_rules → levels/shapes for API
+│   ├── api/                # FastAPI routes + WebSocket
+│   ├── telegram_sender.py  # Screenshot → Telegram
+│   └── config.py           # Env and symbols/timeframes
+├── frontend/               # Dashboard (e.g. React + Lightweight Charts)
+│   ├── charts/             # 4H + 15m views, SMC overlay
+│   ├── screenshot.ts       # Capture and “Send to Telegram”
+│   └── api client          # REST + WebSocket
+└── ralph/
+    └── task.md             # This file
 ```
 
-### Field Descriptions
+**Drawing rules (backend)**: All definitions for order blocks, FVG, liquidity zones, BOS/CHoCH, premium/discount, etc. live in `backend/ta/drawing_rules.py` (or split by domain in `ta/` with one entry point). Each rule outputs a **generic shape/level** (e.g. rectangle, line, zone) so the frontend only renders; adding new TA instruments = adding new rules in one place.
 
-- **`position_alarm`** (string): A concise observation about the most critical aspect of the position that should immediately catch attention. This is the "red flag" or key insight.
+---
 
-- **`what_should_jump_out`** (array of strings): List of specific elements in the position that should be immediately noticeable to the solver. These are visual/pattern recognition cues.
+## Deliverables (checklist)
 
-- **`candidate_move_filter`** (array of strings): Criteria for filtering candidate moves. These guide the solver on what types of moves to consider (e.g., "Checks", "Captures", "Tactical moves", "Not quiet moves").
+- [ ] **Main idea** — documented above (4H direction, 15m entries/SL/TP, SMC, day trading).
+- [ ] **Tech stack** — Python, Binance API, FastAPI, MongoDB, React/Vue, Lightweight Charts, Telegram; deploy on Railway.
+- [ ] **Drawing rules** — single backend module `ta/drawing_rules.py` for all SMC/TA instruments (OB, FVG, etc.) for easy extension.
+- [ ] **Real-time dashboard** — 4H + 15m charts, SMC levels, live data from Binance (WebSocket).
+- [ ] **Screenshots** — capture dashboard (or chart panel) and send to Telegram bot.
+- [ ] **Deploy** — Railway-ready (env from dashboard, MongoDB Atlas or Railway MongoDB).
+- [ ] **Future** — design and implement trading automation on Binance (with safety and risk controls).
 
-- **`thinking_rule`** (string): A general principle or heuristic that applies to this position. This teaches the thinking pattern, not just the specific move.
+---
 
-### Integration Requirements
+## Next steps
 
-1. **LLM Generation**: This block must be generated by LLM based on the position analysis
-2. **Position**: Must come before solution explanation in the response structure
-3. **Context-Aware**: Should be tailored to the specific position and tactical/strategic elements present
-4. **Educational Value**: Should teach thinking patterns, not just describe the position
-
-### Example Use Cases
-
-- When user is stuck, show `position_alarm` to redirect attention
-- Use `what_should_jump_out` to help user notice key patterns
-- Apply `candidate_move_filter` to narrow down move candidates
-- Reference `thinking_rule` to teach general principles
-
-## Implementation Notes
-
-- **All analysis and guidance must be built around the 5-Board-Scan Lenses methodology**
-- This feature should integrate with existing puzzle solving flow
-- Guidance should be contextual to the specific position
-- Consider user skill level when providing hints
-- Balance between helpful guidance and maintaining challenge
-- `coach_thinking_frame` must be generated by LLM and included in puzzle response API
-- The block should appear before solution explanation in the response structure
-- LLM prompts should guide analysis through the 5 lenses in priority order
-- The thinking framework should teach users to apply these lenses systematically
-
-## Implementation Requirements
-
-### Backend: Step-by-Step Guide API
-
-#### Initial Request Flow
-- **On puzzle load**: Immediately trigger request for step-by-step guide analytics
-- This request should:
-  1. Analyze the position using the 5-Board-Scan Lenses methodology
-  2. Generate guide content via LLM for each of the 5 stages
-  3. Return structured guide data ready for frontend consumption
-- The API endpoint and LLM prompt structure will be defined in subsequent steps
-
-#### Required Context for LLM Generation
-**Full puzzle context must be sent to LLM** to ensure accurate and contextual guidance:
-- **FEN position**: Complete position string for analysis
-- **Correct solution**: The best move and solution line (so LLM knows where to guide)
-- **All puzzle tags/themes**: Complete list of themes (e.g., "mate", "fork", "pin", etc.) so LLM understands the tactical/strategic nature of the puzzle
-- **Additional context**: Any other relevant puzzle metadata that helps LLM provide appropriate guidance
-
-**Purpose**: LLM needs full context to:
-- Generate questions that lead users toward the solution
-- Create educational board visualizations that highlight relevant elements
-- Provide guidance that aligns with the puzzle's actual solution and themes
-- Avoid misleading or incorrect hints
-
-### Frontend: Guide Me Feature
-
-#### Button Placement & State
-- **Location**: Next to "Show solution" button
-- **Button text**: "Guide me"
-- **Loading state**: 
-  - Show loading indicator while guide is being fetched/generated
-  - Button should be disabled or show spinner during loading
-  - Once loaded, button becomes active
-
-#### Guide Panel Structure
-
-**Progress Bar**
-- Display 5 stages corresponding to The 5-Board-Scan Lenses:
-  1. King Safety
-  2. Immediate Threats
-  3. Piece Activity & Coordination
-  4. Forcing Moves
-  5. Structural / Strategic Anchors
-- Visual progress indicator showing:
-  - Current stage (active)
-  - Completed stages
-  - Upcoming stages
-
-**Sequential Stage Navigation**
-- Stages unlock sequentially
-- User must click "Next" to proceed to the next stage
-- User can navigate back to previous stages
-- Progress is saved (user can close and resume from last viewed stage)
-
-#### Stage Content Structure
-
-**Step 1: Stage Questions (Always First)**
-- There are **exactly 5 stages** (the 5 lenses), and in **each stage** we begin with questions related to that stage’s theme.
-- These questions are prompts that teach the user what to ask themselves while scanning the position:
-  - What to look for
-  - What to verify
-  - How to think in this stage
-- Purpose: Encourage active thinking before showing any interactive explanation.
-
-**Step 2: Interactive Answer / Demonstration (On Demand)**
-- After reading the questions, the user can request to see the interactive explanation for the stage.
-- When the interactive answer is shown, the question prompts should be hidden/collapsed (so the user focuses on the demonstration).
-
-**State & Resume**
-- User can close Guide at any moment and keep solving the puzzle independently.
-- Reopening Guide resumes at the last stage and last step (questions vs interactive answer) the user reached.
-- Persist: current stage index, whether interactive answer is revealed for each stage.
-
-#### Educational Chess Board
-
-**Per-Stage Board**
-- Each stage has its own dedicated chess board
-- This board is separate from the main puzzle board
-- Purpose: Visual learning tool for that specific stage
-
-**Board Functionality**
-- Board mirrors/copies the main puzzle position
-- Board highlights/shows elements relevant to the current stage:
-  - For King Safety: Highlight king squares, flight squares, checking pieces
-  - For Immediate Threats: Show attacked pieces, threats
-  - For Piece Activity: Highlight active/passive pieces, loose pieces
-  - For Forcing Moves: Show checks, captures, threats
-  - For Strategic Anchors: Show center control, open files, weak squares
-- Interactive elements to be defined (highlights, arrows, annotations, etc.)
-
-### User Experience Flow
-
-1. **Puzzle loads** → Guide generation starts automatically in background
-2. **User clicks "Guide me"** → Guide panel opens
-3. **Stage 1 displays** → Shows stage questions first
-4. **User reads questions**:
-   - If helpful → Closes guide, continues solving
-   - If still stuck → Requests interactive answer for Stage 1
-5. **Interactive answer shows** → Educational board + demonstration for Stage 1
-6. **User clicks "Next"** → Moves to Stage 2
-7. **Process repeats** for all 5 stages
-8. **User can close and resume** → Guide remembers progress
-
-### Technical Considerations
-
-- Guide data should be cached after initial generation
-- Guide state (viewed stages, revealed hints) should persist in component state
-- Educational boards should be lightweight and performant
-- Guide should not interfere with main puzzle solving experience
-- API should return guide data structured for easy frontend consumption
-
-## Next Steps
-
-- Define API endpoint structure for step-by-step guide
-- Design LLM prompts for each of the 5 stages
-- Specify exact data structure for guide response
-- Design educational board visualization requirements
-- Create detailed user stories for implementation
-
+1. Set up repo: Python venv, `requirements.txt` (binance, fastapi, pymongo, telegram, etc.), frontend scaffold; Railway config (e.g. `railway.toml` or Procfile).
+2. MongoDB: connection + collections for candles cache, levels, trades; `MONGODB_URI` in env.
+3. Implement Binance client (read-only: klines 4H/15m for selected symbols).
+4. Add `backend/ta/drawing_rules.py`: all SMC rules (order blocks, FVG, liquidity, BOS/CHoCH, etc.) returning generic shapes; `smc_engine` calls drawing_rules.
+5. Build dashboard (2 charts, levels overlay, real-time updates).
+6. Add screenshot + “Send to Telegram” flow.
+7. Deploy to Railway (backend + static or separate frontend service, MongoDB Atlas or Railway MongoDB).
+8. Later: add order placement and paper/live mode for automation.
